@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1b2622">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AsterDarts">
+  <title>AsterDarts</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===================== SETUP ===================== -->
+  <section id="screen-setup" class="screen active">
+    <header class="topbar">
+      <span></span>
+      <h1 class="title">ASTER<span class="accent">DARTS</span></h1>
+      <span></span>
+    </header>
+
+    <div class="card">
+      <h2 class="card-title"><span class="ico">👥</span> PLAYER DETAILS</h2>
+      <div class="players-head">Players <b id="player-count">0 / 12</b></div>
+      <div id="player-list" class="player-list"></div>
+      <form id="add-player-form" class="add-player">
+        <input id="new-player-name" type="text" maxlength="16" placeholder="Player name" autocomplete="off">
+        <button type="submit" class="btn btn-green">+ Add</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title"><span class="ico">⚙️</span> GAME SETTINGS</h2>
+
+      <div class="format-grid">
+        <div class="seg seg-col" data-setting="format">
+          <button data-value="bestof">Best of</button>
+          <button data-value="firstto">First to</button>
+        </div>
+        <div class="stepper">
+          <button id="count-up" aria-label="more">⌃</button>
+          <span id="count-value">5</span>
+          <button id="count-down" aria-label="less">⌄</button>
+        </div>
+        <div class="seg seg-col" data-setting="unit">
+          <button data-value="legs">Legs</button>
+          <button data-value="sets">Sets</button>
+        </div>
+      </div>
+      <p class="hint" id="sets-hint">One set = first to 3 legs</p>
+
+      <label class="label">Start score</label>
+      <div class="seg" data-setting="startScore">
+        <button data-value="301">301</button>
+        <button data-value="501">501</button>
+        <button data-value="701">701</button>
+        <button data-value="custom">Custom</button>
+      </div>
+      <input id="custom-score" class="input hidden" type="number" inputmode="numeric" min="2" max="9999" placeholder="e.g. 1001">
+
+      <label class="label">Checkout</label>
+      <div class="seg" data-setting="doubleOut">
+        <button data-value="true">Double out</button>
+        <button data-value="false">Single out</button>
+      </div>
+
+      <label class="label">Scoring</label>
+      <div class="seg" data-setting="camera">
+        <button data-value="false">✋ Without camera</button>
+        <button data-value="true">📷 With camera</button>
+      </div>
+
+      <label class="label">Caller</label>
+      <div class="seg" data-setting="caller">
+        <button data-value="true">🔊 On</button>
+        <button data-value="false">🔇 Off</button>
+      </div>
+    </div>
+
+    <div class="bottom-space"></div>
+    <button id="btn-start" class="btn btn-big btn-orange fixed-bottom">Start game</button>
+  </section>
+
+  <!-- ===================== KAMERA-KALIBRIERUNG ===================== -->
+  <section id="screen-calibrate" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-back="screen-setup" aria-label="back">←</button>
+      <h1 class="title">CAMERA</h1>
+      <span></span>
+    </header>
+    <p class="info">Put your phone on a stand so it sees the whole board. Then calibrate once: tap the
+      <b>outer edge of the double ring</b> in the middle of <b>20, 6, 3 and 11</b> – in that order.</p>
+    <div class="cam-slot" id="slot-cal"></div>
+    <p id="cal-status" class="cam-status">Starting camera…</p>
+    <div class="row">
+      <button id="btn-calibrate" class="btn btn-dark">Calibrate</button>
+      <button id="btn-cal-continue" class="btn btn-orange" disabled>Continue</button>
+    </div>
+  </section>
+
+  <!-- ===================== WER BEGINNT ===================== -->
+  <section id="screen-first" class="screen">
+    <header class="topbar">
+      <button class="icon-btn text-btn" data-back="screen-setup">Quit</button>
+      <h1 class="title">WHO THROWS FIRST?</h1>
+      <span></span>
+    </header>
+    <div class="choice-stack">
+      <button class="choice selected" data-first="bull">
+        <svg viewBox="0 0 100 100" class="choice-img" aria-hidden="true">
+          <circle cx="50" cy="50" r="48" fill="#161d1a"/>
+          <g id="mini-board"></g>
+          <circle cx="50" cy="50" r="15" fill="#0a9a33"/>
+          <circle cx="50" cy="50" r="7" fill="#e8251d" stroke="#111" stroke-width="1"/>
+        </svg>
+        <span class="choice-text">THROW FOR THE BULL</span>
+      </button>
+      <button class="choice" data-first="coin">
+        <div class="choice-img coin-icon">🪙</div>
+        <span class="choice-text">COIN TOSS</span>
+      </button>
+    </div>
+    <button id="btn-skip-first" class="link-btn">Skip and start</button>
+    <button id="btn-first-next" class="btn btn-big btn-orange">Next</button>
+  </section>
+
+  <!-- ===================== BULL-AUSWURF ===================== -->
+  <section id="screen-bulloff" class="screen">
+    <header class="topbar">
+      <button class="icon-btn text-btn" data-back="screen-first">Back</button>
+      <h1 class="title">BULL-OFF</h1>
+      <span></span>
+    </header>
+    <h2 id="bull-who" class="turn-label"></h2>
+    <div class="cam-slot hidden" id="slot-bull"></div>
+    <p id="bull-status" class="cam-status hidden"></p>
+    <div class="bull-buttons">
+      <button class="btn btn-dark" data-bull="50">Bullseye<br><small>50</small></button>
+      <button class="btn btn-dark" data-bull="25">Outer bull<br><small>25</small></button>
+      <button class="btn btn-dark" data-bull="0">Outside</button>
+    </div>
+    <ul id="bull-results" class="result-list"></ul>
+    <button id="btn-bull-start" class="btn btn-big btn-orange hidden">Start game</button>
+  </section>
+
+  <!-- ===================== MÜNZWURF ===================== -->
+  <section id="screen-coin" class="screen">
+    <header class="topbar">
+      <button class="icon-btn text-btn" data-back="screen-first">Back</button>
+      <h1 class="title">COIN TOSS</h1>
+      <span></span>
+    </header>
+    <p id="coin-sides" class="info center"></p>
+    <div class="coin-stage">
+      <div id="coin" class="coin"><div class="face heads">H</div><div class="face tails">T</div></div>
+    </div>
+    <h2 id="coin-result" class="turn-label center"></h2>
+    <button id="btn-flip" class="btn btn-big btn-dark">Flip</button>
+    <button id="btn-coin-start" class="btn btn-big btn-orange hidden">Start game</button>
+  </section>
+
+  <!-- ===================== SPIEL ===================== -->
+  <section id="screen-game" class="screen game">
+    <header class="topbar">
+      <button id="btn-exit" class="icon-btn" aria-label="exit">⇤</button>
+      <h1 id="game-title" class="title">BEST OF 5 LEGS</h1>
+      <button id="btn-caller-toggle" class="icon-btn" aria-label="caller">🔊</button>
+    </header>
+
+    <div id="scoreboard" class="scoreboard"></div>
+
+    <div class="turn-row">
+      <h2 id="turn-label" class="turn-label"></h2>
+      <div id="checkout-hint" class="checkout-hint"></div>
+    </div>
+
+    <div id="game-cam" class="game-cam hidden">
+      <div class="cam-slot" id="slot-game"></div>
+      <div class="cam-bar">
+        <span id="game-cam-status" class="cam-status small"></span>
+        <button id="btn-board-clear" class="btn btn-small btn-dark">Board clear</button>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <button id="btn-input-mode" class="slot-icon" aria-label="switch input">▦</button>
+      <div id="slots" class="slots">
+        <div class="slot" data-slot="0"></div>
+        <div class="slot" data-slot="1"></div>
+        <div class="slot" data-slot="2"></div>
+      </div>
+      <div id="total-display" class="total-display hidden"></div>
+      <button id="btn-submit" class="btn btn-green submit">Submit</button>
+    </div>
+
+    <div id="keypad-darts" class="keypad">
+      <div class="mult-row">
+        <button data-mult="1" class="active">Single</button>
+        <button data-mult="2">Double</button>
+        <button data-mult="3">Treble</button>
+        <button data-special="50">Bull<br><small>50</small></button>
+        <button data-special="25">Outer<br><small>25</small></button>
+      </div>
+      <div id="num-grid" class="num-grid"></div>
+      <div class="action-row">
+        <button id="btn-undo" class="act">↶</button>
+        <button id="btn-miss" class="act miss">MISS</button>
+        <button id="btn-cam-toggle" class="act cam">📷</button>
+      </div>
+    </div>
+
+    <div id="keypad-total" class="keypad hidden">
+      <div class="total-grid">
+        <button data-digit="1">1</button><button data-digit="2">2</button><button data-digit="3">3</button>
+        <button data-digit="4">4</button><button data-digit="5">5</button><button data-digit="6">6</button>
+        <button data-digit="7">7</button><button data-digit="8">8</button><button data-digit="9">9</button>
+        <button id="btn-total-del">⌫</button><button data-digit="0">0</button><button id="btn-total-undo">↶</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </section>
+
+  <!-- ===================== ERGEBNIS ===================== -->
+  <section id="screen-result" class="screen">
+    <header class="topbar">
+      <span></span>
+      <h1 class="title">GAME SHOT!</h1>
+      <span></span>
+    </header>
+    <div class="winner">
+      <div class="trophy">🏆</div>
+      <h2 id="winner-name"></h2>
+      <p id="winner-line"></p>
+    </div>
+    <div class="card">
+      <table id="stats-table" class="stats"></table>
+    </div>
+    <div class="row">
+      <button id="btn-rematch" class="btn btn-orange">Rematch</button>
+      <button id="btn-new" class="btn btn-dark">New game</button>
+    </div>
+  </section>
+
+  <!-- Eine einzige Kameraansicht, die zwischen den Bildschirmen verschoben wird -->
+  <div id="cam-park" class="hidden">
+    <div id="cam-view" class="cam-wrap">
+      <video id="cam-video" playsinline muted autoplay></video>
+      <canvas id="cam-overlay" class="cam-overlay"></canvas>
+    </div>
+  </div>
+
+  <script src="js/board.js"></script>
+  <script src="js/caller.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/camera.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
