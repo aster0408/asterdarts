@@ -39,6 +39,7 @@
   let camOn = false;           // Kamera in diesem Spiel aktiv
   let camDarts = 0;            // von der Kamera erkannte Darts, die noch in der Scheibe stecken
   let wakeLock = null;
+  let autoTimer = null;        // automatisches Abschicken nach 3 Darts
 
   // ---------- Navigation ----------
   function show(id) {
@@ -523,18 +524,19 @@
       const res = match.addDart(x);
       if (!res || res.type !== 'dart') return handle(res);
     }
-    mult = 1;
-    render();
+    handle({ type: 'dart', full: match.turn.length === 3 });
   }
 
   $$('.slot').forEach(s => s.addEventListener('click', () => {
     const i = Number(s.dataset.slot);
     if (!match || i > match.turn.length) return;
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
     editSlot = editSlot === i ? null : i;
     render();
   }));
 
   $('#btn-submit').onclick = () => {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
     if (!match || match.winner !== null) return;
     if (inputMode === 'total') {
       const res = match.submitTotal(parseInt(totalStr || '0', 10));
@@ -546,6 +548,7 @@
   };
 
   $('#btn-undo').onclick = () => {
+    if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
     if (editSlot !== null) { editSlot = null; return render(); }
     if (match && match.undo()) { mult = 1; render(); }
   };
@@ -557,7 +560,19 @@
     switch (res.type) {
       case 'dart':
         render();
-        if (res.full && camOn && camDarts > 0) DartCam.setMode('pull');
+        if (!res.full) return;
+        if (camOn && camDarts > 0) {
+          DartCam.setMode('pull');          // Kamera: Aufnahme wird beim Ziehen der Darts abgeschlossen
+        } else {
+          // Nach dem 3. Dart automatisch abschicken – kurz warten, damit man den Wurf noch sieht
+          clearTimeout(autoTimer);
+          autoTimer = setTimeout(() => {
+            autoTimer = null;
+            if (match && match.winner === null && match.turn.length === 3 && editSlot === null) {
+              handle(match.submit());
+            }
+          }, 900);
+        }
         return;
       case 'invalid':
         toast('INVALID', 'red');
@@ -628,7 +643,7 @@
   $('#btn-total-undo').onclick = () => { totalStr = ''; if (match.undo()) render(); };
 
   $('#btn-exit').onclick = () => {
-    if (confirm('Quit this game?')) { match = null; show('screen-setup'); }
+    if (confirm('Quit this game?')) { clearTimeout(autoTimer); match = null; show('screen-setup'); }
   };
   $('#btn-caller-toggle').onclick = () => {
     S.caller = !S.caller;
