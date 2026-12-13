@@ -783,6 +783,14 @@
   // Offline-Funktion (nur über http/https)
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+    // Sobald eine neue Version aktiv wird, die Seite einmal neu laden
+    let reloaded = false;
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded || (match && match.winner === null)) return;
+      reloaded = true;
+      location.reload();
+    });
   }
 
   renderPlayers();
