@@ -664,6 +664,8 @@
       const card = document.createElement('div');
       card.className = 'pcard' + (active ? ' active' : '');
       const score = active ? match.remaining() : p.score;
+      // Checkout-Vorschlag im Spielerfeld (aktiver Spieler: mit den restlichen Darts)
+      const co = active ? match.suggestion() : Board.checkout(p.score, 3, match.settings.doubleOut);
       card.innerHTML = `
         <div class="phead"><div class="avatar">${initial(p.name)}</div><span class="pn"></span></div>
         <div class="scoreline">
@@ -674,6 +676,7 @@
             <span class="legbox">${sets ? '<small>LEGS</small>' : ''}${p.legs}</span>
           </span>
         </div>
+        <div class="co${co ? '' : ' empty'}">${co ? co.map(d => `<span>${d.label}</span>`).join('') : ''}</div>
         <div class="stat"><span>3-dart avg.</span><b>${match.average(p).toFixed(2)}</b></div>
         <div class="stat"><span>Last score</span><b>${p.lastScore ?? '-'}</b></div>
         <div class="stat"><span>Darts thrown</span><b>${p.legDarts + (active ? match.turn.length : 0)}</b></div>`;
@@ -684,9 +687,11 @@
       }
     });
 
+    // Checkout-Leiste nur zeigen, wenn mindestens ein Spieler auschecken kann
+    const anyCo = board.querySelector('.co:not(.empty)');
+    board.querySelectorAll('.co').forEach(c => { c.style.display = anyCo ? '' : 'none'; });
+
     $('#turn-label').textContent = `${match.player.name.toUpperCase()}'S TURN TO THROW!`;
-    const sug = match.suggestion();
-    $('#checkout-hint').textContent = sug ? 'Checkout: ' + sug.map(d => d.label).join(' ') : '';
 
     // Eingabeleiste
     const total = inputMode === 'total';
