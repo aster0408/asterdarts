@@ -1,5 +1,5 @@
 // AsterDarts – Service Worker: App-Dateien zwischenspeichern, damit sie offline läuft
-const CACHE = 'asterdarts-v2';
+const CACHE = 'asterdarts-v3';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/board.js', './js/caller.js', './js/game.js', './js/camera.js', './js/app.js',
@@ -20,7 +20,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })   // immer beim Server nachfragen, ob es eine neue Version gibt
       .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res; })
       .catch(() => caches.match(e.request))
   );
