@@ -133,10 +133,12 @@ const Board = (() => {
     if (rest > 0 && rest <= 180) {
       const finals = doubleOut ? ALL_DARTS.filter(d => d.mult === 2) : ALL_DARTS;
       const sortedFinals = [...finals].sort((a, b) =>
-        doubleOut ? FINISH_PREF.indexOf(a.num) - FINISH_PREF.indexOf(b.num) : b.value - a.value);
+        doubleOut ? FINISH_PREF.indexOf(a.num) - FINISH_PREF.indexOf(b.num) : b.value - a.value || MULT_RANK[a.mult] - MULT_RANK[b.mult]);
       for (let n = 1; n <= dartsLeft && !result; n++) {
         result = search(rest, n, sortedFinals);
       }
+      // Single Out: Reihenfolge egal, also höchste Darts zuerst anzeigen
+      if (result && !doubleOut) result = [...result].sort((a, b) => b.value - a.value);
     }
     cache[key] = result;
     return result;
