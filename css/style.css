@@ -224,14 +224,36 @@ input { font: inherit; }
 .choice-text { font-family: var(--display); font-size: clamp(30px, 9vw, 46px); line-height: 1; }
 
 /* ---------- Bull-off ---------- */
-.bull-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.bull-buttons .btn { border-radius: 18px; padding: 16px 4px; }
-.result-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.result-list li {
-  display: flex; justify-content: space-between;
-  background: var(--card); border-radius: 14px; padding: 12px 14px; font-weight: 600;
+.bull-cards { display: flex; border-radius: 24px; overflow-x: auto; scroll-snap-type: x mandatory; flex-shrink: 0; }
+.bcard {
+  flex: 1 0 50%; scroll-snap-align: start;
+  min-height: 150px; padding: 14px 12px 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--amber); color: #1a0e00; position: relative;
 }
-.result-list li.win { background: var(--green); color: #06291a; }
+.bcard.active { background: var(--orange); color: #fff; }
+.bcard.active::after {
+  content: ''; position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%);
+  border: 10px solid transparent; border-bottom-color: var(--bg);
+}
+.bcard.win { background: var(--green); color: #06291a; }
+.bcard .phead { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.bcard .avatar { width: 44px; height: 44px; font-size: 22px; flex-shrink: 0; box-shadow: 0 0 0 4px rgba(255,255,255,.85); }
+.bcard .pn { font-weight: 700; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bcard .state { font-family: var(--display); font-size: clamp(26px, 7.5vw, 38px); line-height: .95; text-align: center; }
+.bcard .state small { display: block; font-size: .55em; opacity: .85; margin-top: 4px; }
+.bull-board-wrap {
+  position: relative; border-radius: 22px; overflow: hidden;
+  aspect-ratio: 1 / 1; max-height: 52dvh; width: 100%; margin: 0 auto; background: #1d1d1d;
+}
+#bull-board { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.bull-confirm {
+  position: absolute; left: 12px; right: 12px; bottom: 12px;
+  background: #2a74d6; color: #fff; border-radius: 999px; padding: 16px;
+  font-family: var(--display); font-size: clamp(22px, 6.5vw, 32px);
+  box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+.bull-confirm:disabled { background: rgba(20,20,20,.75); font-size: clamp(16px, 4.8vw, 22px); opacity: 1; }
 
 /* ---------- Münze ---------- */
 .coin-stage { display: grid; place-items: center; height: 220px; perspective: 800px; }
@@ -396,3 +418,6 @@ input { font: inherit; }
 .stats th, .stats td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--line); }
 .stats th:first-child, .stats td:first-child { text-align: left; color: var(--muted); }
 .stats tr:last-child td { border-bottom: 0; }
+
+.voice-row { display: flex; gap: 8px; }
+.voice-row select { flex: 1; appearance: none; -webkit-appearance: none; }

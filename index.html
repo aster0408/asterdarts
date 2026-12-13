@@ -80,6 +80,12 @@
         <button data-value="true">🔊 On</button>
         <button data-value="false">🔇 Off</button>
       </div>
+      <div class="voice-row">
+        <select id="voice-select" class="input" aria-label="Caller voice"></select>
+        <button id="btn-voice-test" class="btn btn-dark" type="button">▶ Test</button>
+      </div>
+      <p class="hint">Tip: British male voices sound most like a real caller. On iPhone you can download better
+        ones for free under Settings → Accessibility → Spoken Content → Voices → English (UK).</p>
     </div>
 
     <div class="bottom-space"></div>
@@ -132,19 +138,18 @@
   <!-- ===================== BULL-AUSWURF ===================== -->
   <section id="screen-bulloff" class="screen">
     <header class="topbar">
-      <button class="icon-btn text-btn" data-back="screen-first">Back</button>
-      <h1 class="title">BULL-OFF</h1>
+      <button class="icon-btn text-btn" data-back="screen-first">Quit</button>
+      <h1 class="title">WHO THROWS FIRST?</h1>
       <span></span>
     </header>
-    <h2 id="bull-who" class="turn-label"></h2>
+    <div id="bull-cards" class="bull-cards"></div>
+    <h2 id="bull-who" class="turn-label center">THROW AT THE BULL AND MARK IT!</h2>
     <div class="cam-slot hidden" id="slot-bull"></div>
     <p id="bull-status" class="cam-status hidden"></p>
-    <div class="bull-buttons">
-      <button class="btn btn-dark" data-bull="50">Bullseye<br><small>50</small></button>
-      <button class="btn btn-dark" data-bull="25">Outer bull<br><small>25</small></button>
-      <button class="btn btn-dark" data-bull="0">Outside</button>
+    <div class="bull-board-wrap">
+      <svg id="bull-board" viewBox="-100 -95 200 190" preserveAspectRatio="xMidYMid slice" aria-label="Dartboard"></svg>
+      <button id="btn-bull-confirm" class="bull-confirm" disabled>TAP WHERE YOUR DART LANDED</button>
     </div>
-    <ul id="bull-results" class="result-list"></ul>
     <button id="btn-bull-start" class="btn btn-big btn-orange hidden">Start game</button>
   </section>
 

@@ -1,5 +1,5 @@
 // AsterDarts – Service Worker: App-Dateien zwischenspeichern, damit sie offline läuft
-const CACHE = 'asterdarts-v1';
+const CACHE = 'asterdarts-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/board.js', './js/caller.js', './js/game.js', './js/camera.js', './js/app.js',

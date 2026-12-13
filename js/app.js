@@ -126,6 +126,31 @@
     });
   });
 
+  // ---------- Caller-Stimme ----------
+  function renderVoices() {
+    const sel = $('#voice-select');
+    const voices = Caller.englishVoices();
+    const cur = Caller.currentVoice();
+    sel.innerHTML = '';
+    if (!voices.length) {
+      const o = document.createElement('option');
+      o.textContent = 'Default voice';
+      sel.appendChild(o);
+      return;
+    }
+    voices.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v.name;
+      o.textContent = `${v.name} (${v.lang})`;
+      if (cur && cur.name === v.name) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+  $('#voice-select').addEventListener('change', (e) => { Caller.setVoice(e.target.value); });
+  $('#btn-voice-test').onclick = () => { Caller.setEnabled(true); Caller.unlock(); Caller.test(); };
+  if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', renderVoices);
+  renderVoices();
+
   $('#custom-score').addEventListener('input', (e) => {
     const n = parseInt(e.target.value, 10);
     if (n >= 2 && n <= 9999) { S.startScore = n; S.customScore = n; save(); }
@@ -173,7 +198,7 @@
   });
   DartCam.on('calibrated', (ok) => { $('#btn-cal-continue').disabled = !ok; });
   DartCam.on('dart', (hit) => {
-    if (camTarget === 'bull') return bullThrow(hit.dart.value === 50 || hit.dart.value === 25 ? hit.dart.value : 0, hit.distance);
+    if (camTarget === 'bull') { if (bull && bull.winner === null) setBullMark(hit.mm.x, hit.mm.y); return; }
     if (camTarget === 'game' && match && match.winner === null && DartCam.mode === 'detect') {
       camDarts++;
       editSlot = null;
@@ -225,10 +250,70 @@
   $('#btn-first-next').onclick = () => (firstMethod === 'bull' ? openBullOff() : openCoin());
 
   // ---------- Bull-off ----------
+  // Jeder wirft auf das Bull und markiert auf der Scheibe, wo der Dart steckt.
+  // Wer am nächsten an der Mitte ist, beginnt.
   let bull = null;
+  const PLAYER_COLORS = ['#2a74d6', '#ffd23f', '#b04ad8', '#2ad07f', '#ff7ab8', '#00c2c7'];
+
+  // Dartscheibe als SVG in Millimetern (Mittelpunkt 0,0)
+  (function drawBullBoard() {
+    const svg = $('#bull-board');
+    const R = Board.R;
+    const pt = (a, r) => `${(Math.sin(a) * r).toFixed(2)},${(-Math.cos(a) * r).toFixed(2)}`;
+    const wedge = (r0, r1, a0, a1, fill) =>
+      `<path d="M${pt(a0, r0)} L${pt(a0, r1)} A${r1} ${r1} 0 0 1 ${pt(a1, r1)} L${pt(a1, r0)} A${r0} ${r0} 0 0 0 ${pt(a0, r0)}Z" fill="${fill}"/>`;
+    let html = `<rect x="-200" y="-200" width="400" height="400" fill="#1d1d1d"/>`;
+    for (let i = 0; i < 20; i++) {
+      const a0 = ((i * 18 - 9) * Math.PI) / 180, a1 = ((i * 18 + 9) * Math.PI) / 180;
+      const dark = i % 2 === 0;
+      const single = dark ? '#1d1d1d' : '#efd8b0';
+      const ring = dark ? '#c4282c' : '#1ea552';
+      html += wedge(R.outerBull, R.trebleIn, a0, a1, single)
+        + wedge(R.trebleIn, R.trebleOut, a0, a1, ring)
+        + wedge(R.trebleOut, R.doubleIn, a0, a1, single)
+        + wedge(R.doubleIn, R.doubleOut, a0, a1, ring);
+    }
+    html += `<circle r="${R.outerBull}" fill="#1ea552"/><circle r="${R.bull}" fill="#c4282c"/><g id="bull-marks"></g>`;
+    svg.innerHTML = html;
+
+    svg.addEventListener('pointerdown', (e) => {
+      if (!bull || bull.winner !== null) return;
+      const p = svg.createSVGPoint();
+      p.x = e.clientX; p.y = e.clientY;
+      const m = p.matrixTransform(svg.getScreenCTM().inverse());
+      setBullMark(m.x, m.y);
+    });
+  })();
+
+  function setBullMark(x, y) {
+    bull.pending = { x, y };
+    $('#btn-bull-confirm').disabled = false;
+    $('#btn-bull-confirm').textContent = 'TAP TO CONFIRM THROW';
+    renderBullMarks();
+  }
+
+  function renderBullMarks() {
+    const g = $('#bull-marks');
+    const dot = (x, y, color, label, big) => `
+      <g transform="translate(${x.toFixed(2)},${y.toFixed(2)})">
+        ${big ? '<circle r="7" fill="none" stroke="#fff" stroke-width="1" stroke-dasharray="2 1.5"/>' : ''}
+        <circle r="3.4" fill="${color}" stroke="#fff" stroke-width="1.2"/>
+        ${label ? `<text y="-6" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" stroke="#000" stroke-width="1.6" paint-order="stroke">${label}</text>` : ''}
+      </g>`;
+    let html = '';
+    S.players.forEach((name, i) => {
+      const r = bull.results[i];
+      if (r) html += dot(r.x, r.y, PLAYER_COLORS[i % PLAYER_COLORS.length], escapeHtml(initial(name)), false);
+    });
+    if (bull.pending) {
+      const p = bull.order[bull.idx];
+      html += dot(bull.pending.x, bull.pending.y, PLAYER_COLORS[p % PLAYER_COLORS.length], '', true);
+    }
+    g.innerHTML = html;
+  }
 
   function openBullOff() {
-    bull = { order: S.players.map((_, i) => i), idx: 0, results: {}, round: 1, winner: null };
+    bull = { order: S.players.map((_, i) => i), idx: 0, results: {}, round: 1, winner: null, pending: null };
     show('screen-bulloff');
     $('#btn-bull-start').classList.add('hidden');
     const useCam = S.camera && DartCam.isCalibrated();
@@ -239,56 +324,80 @@
       camTarget = 'bull';
       DartCam.start().then(ok => { if (ok) { DartCam.resetReference(); DartCam.setMode('detect'); } });
     }
+    resetConfirm();
     renderBull();
   }
 
-  function renderBull() {
-    const who = bull.winner !== null
-      ? `${S.players[bull.winner].toUpperCase()} THROWS FIRST!`
-      : `${S.players[bull.order[bull.idx]].toUpperCase()}, THROW FOR THE BULL!`;
-    $('#bull-who').textContent = (bull.round > 1 && bull.winner === null ? 'REDO – ' : '') + who;
-    const ul = $('#bull-results');
-    ul.innerHTML = '';
-    S.players.forEach((name, i) => {
-      const r = bull.results[i];
-      if (!r) return;
-      const li = document.createElement('li');
-      if (bull.winner === i) li.className = 'win';
-      const txt = r.value === 50 ? 'Bullseye' : r.value === 25 ? 'Outer bull' : 'Outside';
-      li.innerHTML = `<span></span><span>${txt}${r.distance != null ? ` · ${r.distance.toFixed(1)} mm` : ''}</span>`;
-      li.firstChild.textContent = name;
-      ul.appendChild(li);
-    });
-    $$('[data-bull]').forEach(b => { b.disabled = bull.winner !== null; });
+  function resetConfirm() {
+    bull.pending = null;
+    $('#btn-bull-confirm').disabled = true;
+    $('#btn-bull-confirm').textContent = 'TAP WHERE YOUR DART LANDED';
   }
 
-  $$('[data-bull]').forEach(b => b.addEventListener('click', () => bullThrow(Number(b.dataset.bull), null)));
+  function renderBull() {
+    const box = $('#bull-cards');
+    box.innerHTML = '';
+    const current = bull.winner === null ? bull.order[bull.idx] : null;
+    S.players.forEach((name, i) => {
+      const r = bull.results[i];
+      const card = document.createElement('div');
+      card.className = 'bcard' + (i === current ? ' active' : '') + (i === bull.winner ? ' win' : '');
+      let state;
+      if (i === bull.winner) state = 'THROWS<br>FIRST!';
+      else if (i === current) state = bull.round > 1 ? 'THROW<br>AGAIN' : 'THROW YOUR<br>DART';
+      else if (r) state = r.distance <= Board.R.bull ? 'BULL!' : `${r.distance.toFixed(1)} MM`;
+      else state = '• • •';
+      card.innerHTML = `
+        <div class="phead"><div class="avatar" style="box-shadow:0 0 0 4px ${PLAYER_COLORS[i % PLAYER_COLORS.length]}">${initial(name)}</div><span class="pn"></span></div>
+        <div class="state">${state}</div>`;
+      card.querySelector('.pn').textContent = name;
+      box.appendChild(card);
+      if (i === current && S.players.length > 2) {
+        requestAnimationFrame(() => card.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }));
+      }
+    });
+    $('#bull-who').textContent = bull.winner !== null
+      ? `${S.players[bull.winner].toUpperCase()} THROWS FIRST!`
+      : (bull.round > 1 ? 'TIE – THROW AGAIN AND MARK IT!' : 'THROW AT THE BULL AND MARK IT!');
+    $('#btn-bull-confirm').classList.toggle('hidden', bull.winner !== null);
+    renderBullMarks();
+  }
 
-  function bullThrow(value, distance) {
+  $('#btn-bull-confirm').onclick = () => {
+    if (!bull || !bull.pending || bull.winner !== null) return;
+    const { x, y } = bull.pending;
+    bullThrow(x, y);
+  };
+
+  function bullThrow(x, y) {
     if (!bull || bull.winner !== null) return;
     const p = bull.order[bull.idx];
-    bull.results[p] = { value, distance };
+    const distance = Math.hypot(x, y);
+    bull.results[p] = { x, y, distance };
+    if (distance <= Board.R.bull) Caller.say('Bull!');
     bull.idx++;
+    resetConfirm();
     if (bull.idx < bull.order.length) return renderBull();
 
-    // Auswertung: höhere Wertung gewinnt, bei Kamera zusätzlich kürzerer Abstand
-    const ranked = bull.order.map(i => ({ i, ...bull.results[i] }));
-    const better = (a, b) => a.value !== b.value
-      ? a.value > b.value
-      : (a.distance != null && b.distance != null ? a.distance < b.distance : false);
-    let best = ranked[0];
-    ranked.forEach(r => { if (better(r, best)) best = r; });
-    const tied = ranked.filter(r => !better(best, r) && !better(r, best));
+    // Auswertung: kürzester Abstand zur Mitte gewinnt.
+    // Gleichstand: beide im Bullseye oder fast gleich weit weg -> diese Spieler werfen nochmal
+    const ranked = bull.order.map(i => ({ i, d: bull.results[i].distance }));
+    ranked.sort((a, b) => a.d - b.d);
+    const best = ranked[0];
+    const same = (r) => r.d - best.d < 0.5 || (r.d <= Board.R.bull && best.d <= Board.R.bull);
+    const tied = ranked.filter(same);
     if (tied.length > 1) {
-      bull.order = tied.map(r => r.i);
+      bull.order = tied.map(r => r.i).reverse();   // beim Nachwurf beginnt der andere
+      tied.forEach(r => delete bull.results[r.i]);
       bull.idx = 0;
       bull.round++;
-      toast('TIE – REDO', 'red');
+      toast('TIE – AGAIN', 'red');
       Caller.say('Tie. Throw again.');
       return renderBull();
     }
     bull.winner = best.i;
     firstPlayer = best.i;
+    if (camTarget === 'bull') DartCam.setMode('paused');
     renderBull();
     $('#btn-bull-start').classList.remove('hidden');
   }
@@ -455,7 +564,7 @@
         return render();
       case 'bust':
         toast('BUST', 'red');
-        Caller.noScore();
+        Caller.bust();
         return afterTurn();
       case 'turn':
         toast(String(res.total), res.total >= 100 ? 'green' : '');
@@ -463,7 +572,7 @@
         return afterTurn();
       case 'checkout': {
         const p = match.players[res.player];
-        Caller.gameShot(res.what);
+        Caller.gameShot(res.what, match.legNo - 1, p.name);
         toast('GAME SHOT', 'green');
         if (res.what === 'match') {
           render();
@@ -625,6 +734,10 @@
   // =====================================================================
   // HILFSFUNKTIONEN
   // =====================================================================
+  function escapeHtml(t) {
+    return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function initial(name) {
     const c = (name || '?').trim().charAt(0).toUpperCase();
     return c.replace(/[<>&"]/g, '?');
